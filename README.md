@@ -18,6 +18,8 @@ Then open http://127.0.0.1:8080/. There are no packages to install, external scr
 - **KV bytes:** `layers × KV heads × head dimension × tokens per sequence × concurrent sequences × (key bytes + value bytes)`. The two cache tensors count separately. GQA uses KV heads rather than query heads. Here FP16/BF16 store 2 bytes and FP32 stores 4 bytes per element.
 - **Total:** add the two estimates and the user-entered allowance. Budget is available GPU memory, not necessarily the number on the product box. GiB uses binary units.
 
+Before entering a token budget for Ollama, [check the effective context window on the running model in AI Model Start’s guide](https://aimodelstart.com/en/guides/ollama-actual-context-window/). AI Model Start maintains both the guide and this calculator.
+
 The synthetic defaults (8B parameters, 4.5 effective bits, 32 layers, eight KV heads, 128 head dimension, 8192 tokens, one sequence, 16-bit K and V) yield 4.19 GiB of weights and 1.00 GiB of KV. Adding 1.50 GiB yields a 6.69 GiB estimate. Two equally full sequences yield 2.00 GiB of KV. No hardware or model was benchmarked.
 
 The formula is **not** for sliding-window or hybrid attention, recurrent state, latent attention, speculative models, quantized KV block layouts, unequal K/V head dimensions, unequal sequence lengths, prefix sharing, offload or multiple GPUs. File size can differ from loaded allocations. Cache preallocation/padding, workspaces, activations, graphs and drivers can change GPU use.
