@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM VRAM Calculator: Weights and KV Cache</title>
+<meta name="description" content="Estimate GPU memory for a fully resident LLM. Compare model weights, an attention KV cache and your runtime allowance against a single-GPU budget.">
+<link rel="canonical" href="https://aimodelstart.github.io/llm-vram-calculator/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<link rel="stylesheet" href="./styles.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">Local inference planner</p>
+<h1>LLM VRAM Calculator</h1>
+<p>See whether weights or context take the bigger share of a single GPU’s memory. This calculator estimates a conventional attention model fully resident on one GPU; it does not test your hardware.</p>
+</header>
+<form id="planner">
+<fieldset>
+<legend>1. Model weights</legend>
+<label for="mode">Weight input method</label>
+<select id="mode">
+<option value="approx">Approximate from total parameters</option>
+<option value="actual">Use total weight file size</option>
+</select>
+<div id="approx-fields" class="grid">
+<div><label for="totalB">Total parameters (billions)</label><input id="totalB" type="number" value="8" min=".01" max="10000" step="any" required></div>
+<div><label for="bits">Effective weight bits per parameter</label><input id="bits" type="number" value="4.5" min=".1" max="64" step="any" required></div>
+</div>
+<div id="actual-fields" hidden><label for="weightGiB">Weight files (GiB)</label><input id="weightGiB" type="number" value="4.2" min=".01" max="20000" step="any" required disabled></div>
+<p class="hint">For mixed quantizations, file size is a useful starting point, but may differ from loaded allocations. For MoE, include <strong>total</strong> resident parameters, not only those active per token. 1 GiB = 1,073,741,824 bytes; decimal GB is not GiB.</p>
+</fieldset>
+<fieldset>
+<legend>2. Attention KV cache</legend>
+<div class="grid">
+<div><label for="layers">Attention layers</label><input id="layers" type="number" value="32" min="1" max="1024" step="1" required></div>
+<div><label for="kvHeads">KV heads per layer</label><input id="kvHeads" type="number" value="8" min="1" max="1024" step="1" required></div>
+<div><label for="headDim">Head dimension</label><input id="headDim" type="number" value="128" min="1" max="16384" step="1" required></div>
+<div><label for="tokens">Tokens per sequence</label><input id="tokens" type="number" value="8192" min="1" max="16777216" step="1" required></div>
+<div><label for="sequences">Concurrent sequences</label><input id="sequences" type="number" value="1" min="1" max="4096" step="1" required></div>
+<div><label for="keyBytes">Key storage</label><select id="keyBytes"><option value="2">FP16 / BF16</option><option value="4">FP32</option></select></div>
+<div><label for="valueBytes">Value storage</label><select id="valueBytes"><option value="2">FP16 / BF16</option><option value="4">FP32</option></select></div>
+</div>
+<p class="hint">Use KV heads, not query heads, with grouped-query attention. Enter prompt plus generated tokens you plan to retain, per sequence. Independent caches are assumed; concurrent sequences are not the runtime’s prompt batch size.</p>
+</fieldset>
+<fieldset>
+<legend>3. GPU budget</legend>
+<div class="grid">
+<div><label for="extraGiB">Extra VRAM allowance (GiB)</label><input id="extraGiB" type="number" value="1.5" min="0" max="20000" step="any" required></div>
+<div><label for="budgetGiB">Available VRAM budget (GiB)</label><input id="budgetGiB" type="number" value="8" min=".01" max="20000" step="any" required></div>
+</div>
+<p class="hint">Enter your own allowance for work buffers, activations and allocator overhead. The starter value is an example, not a recommendation.</p>
+</fieldset>
+<button type="submit">Calculate estimate</button>
+</form>
+<section id="results" aria-labelledby="results-heading" aria-live="polite" hidden>
+<h2 id="results-heading">Estimated VRAM</h2>
+<dl>
+<div><dt>Weights</dt><dd id="weights"></dd></div>
+<div><dt>KV cache</dt><dd id="kv"></dd></div>
+<div><dt>Extra allowance</dt><dd id="extra"></dd></div>
+<div><dt>Estimated total</dt><dd id="total"></dd></div>
+<div><dt>Available budget</dt><dd id="budget"></dd></div>
+</dl>
+<p id="verdict"></p>
+</section>
+<p id="error" role="alert" hidden></p>
+<noscript><p>Enable JavaScript to run this estimate. No inputs are sent to a server.</p></noscript>
+<section class="limits">
+<h2>What this estimate leaves out</h2>
+<p>This assumes full attention with equal key and value head dimensions that are constant across layers, equal known occupancy per sequence, no sharing, and all weights and cache on one GPU. Sliding windows, hybrid or recurrent architectures, latent attention, quantized KV caches, padding, preallocation, prefix sharing, CPU offload, multi-GPU splitting and runtime-specific workspace can change actual allocations.</p>
+<p>For an Ollama deployment, <a href="https://aimodelstart.com/en/guides/ollama-actual-context-window/">check the effective context window on the actual runner</a> before comparing this estimate with a measured run.</p>
+</section>
+</main>
+</body>
+</html>
